@@ -24,5 +24,6 @@ Gem::Specification.new do |s|
 
   s.add_dependency "em-http-request", "~> 1.1"
   s.add_dependency "em-websocket",    "~> 0.5"
-  s.add_dependency "thin",            ">= 1.8"
+  s.add_dependency "puma",            ">= 8"
+  s.add_dependency "rack",            ">= 3"
 end

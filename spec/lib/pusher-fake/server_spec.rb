@@ -19,14 +19,6 @@ describe PusherFake::Server, ".start" do
       .with(PusherFake::Server::ChainTrapHandlers)
   end
 
-  it "prepends the chain trap handlers module to the web server" do
-    allow(Thin::Server).to receive(:prepend)
-
-    subject.start
-
-    expect(Thin::Server).to have_received(:prepend).with(PusherFake::Server::ChainTrapHandlers)
-  end
-
   it "runs the event loop" do
     subject.start
 
@@ -43,6 +35,37 @@ describe PusherFake::Server, ".start" do
     subject.start
 
     expect(subject).to have_received(:start_web_server).with(no_args)
+  end
+
+  it "stops the web server when the event loop finishes" do
+    web_server = instance_double(Puma::Server, stop: nil)
+
+    allow(subject).to receive(:start_web_server).and_return(web_server)
+    allow(EventMachine).to receive(:run).and_yield
+
+    subject.start
+
+    expect(web_server).to have_received(:stop).with(true)
+  end
+
+  it "stops the web server when the event loop raises" do
+    web_server = instance_double(Puma::Server, stop: nil)
+
+    allow(subject).to receive(:start_web_server).and_return(web_server)
+    allow(EventMachine).to receive(:run).and_wrap_original do |_original, &block|
+      block.call
+
+      raise Interrupt
+    end
+
+    expect { subject.start }.to raise_error(Interrupt)
+    expect(web_server).to have_received(:stop).with(true)
+  end
+
+  it "does not fail to stop when the web server never started" do
+    allow(EventMachine).to receive(:run).and_raise(Interrupt)
+
+    expect { subject.start }.to raise_error(Interrupt)
   end
 
   it "starts the socket server when run yields" do
@@ -153,41 +176,114 @@ describe PusherFake::Server, ".start_web_server" do
 
   let(:host)   { "192.168.0.1" }
   let(:port)   { 8081 }
-  let(:server) { instance_double(Thin::Server, :start! => true, :ssl= => true) }
+  let(:server) { instance_double(Puma::Server, add_tcp_listener: nil, run: nil) }
+  let(:writer) { instance_double(Puma::LogWriter) }
 
   let(:configuration) do
     instance_double(PusherFake::Configuration,
-                    web_options: { host: host, port: port, ssl: true })
+                    web_options: { host: host, port: port })
   end
 
   before do
-    allow(Thin::Server).to receive(:new).and_return(server)
-    allow(Thin::Logging).to receive(:silent=)
+    allow(Puma::Server).to receive(:new).and_return(server)
+    allow(Puma::LogWriter).to receive(:null).and_return(writer)
     allow(PusherFake).to receive(:configuration).and_return(configuration)
-  end
-
-  it "silences the logging" do
-    subject.start_web_server
-
-    expect(Thin::Logging).to have_received(:silent=).with(true)
   end
 
   it "creates the web server" do
     subject.start_web_server
 
-    expect(Thin::Server).to have_received(:new)
-      .with(host, port, PusherFake::Server::Application)
+    expect(Puma::Server).to have_received(:new)
+      .with(PusherFake::Server::Application, nil, log_writer: writer)
   end
 
-  it "assigns custom options to the server" do
+  it "returns the web server" do
+    expect(subject.start_web_server).to eq(server)
+  end
+
+  it "adds a TCP listener" do
     subject.start_web_server
 
-    expect(server).to have_received(:ssl=).with(true)
+    expect(server).to have_received(:add_tcp_listener).with(host, port)
   end
 
   it "starts the web server" do
     subject.start_web_server
 
-    expect(server).to have_received(:start!).with(no_args)
+    expect(server).to have_received(:run).with(no_args)
+  end
+
+  context "with SSL enabled" do
+    let(:ssl_context)  { instance_double(Puma::MiniSSL::Context, :key= => nil, :cert= => nil) }
+    let(:ssl_options)  { { private_key_file: "/path/to/key", cert_chain_file: "/path/to/cert" } }
+
+    let(:configuration) do
+      instance_double(PusherFake::Configuration,
+                      web_options: { host: host, port: port, ssl: true, ssl_options: ssl_options })
+    end
+
+    before do
+      allow(server).to receive(:add_ssl_listener)
+      allow(Puma::MiniSSL::Context).to receive(:new).and_return(ssl_context)
+    end
+
+    it "adds an SSL listener" do
+      subject.start_web_server
+
+      expect(server).to have_received(:add_ssl_listener).with(host, port, ssl_context)
+    end
+
+    it "creates an SSL context with the key and cert" do
+      subject.start_web_server
+
+      expect(ssl_context).to have_received(:key=).with("/path/to/key")
+      expect(ssl_context).to have_received(:cert=).with("/path/to/cert")
+    end
+
+    it "raises when Puma does not support SSL" do
+      stub_const("Puma::HAS_SSL", false)
+
+      expect { subject.start_web_server }.to raise_error(ArgumentError, /SSL support/)
+    end
+  end
+
+  context "with SSL enabled and no SSL options" do
+    let(:configuration) do
+      instance_double(PusherFake::Configuration,
+                      web_options: { host: host, port: port, ssl: true })
+    end
+
+    it "raises an error" do
+      expect { subject.start_web_server }.to raise_error(ArgumentError, /ssl_options/)
+    end
+  end
+
+  context "with SSL enabled and missing SSL option keys" do
+    let(:configuration) do
+      instance_double(PusherFake::Configuration,
+                      web_options: {
+                        host:        host,
+                        port:        port,
+                        ssl:         true,
+                        ssl_options: { cert_chain_file: "/path/to/cert" }
+                      })
+    end
+
+    it "raises an error" do
+      expect { subject.start_web_server }.to raise_error(ArgumentError, /private_key_file/)
+    end
+  end
+
+  context "with unsupported options" do
+    let(:configuration) do
+      instance_double(PusherFake::Configuration,
+                      web_options: { host: host, port: port, threads: 3 })
+    end
+
+    it "ignores them" do
+      subject.start_web_server
+
+      expect(server).to have_received(:add_tcp_listener).with(host, port)
+    end
   end
 end
