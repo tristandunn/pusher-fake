@@ -14,10 +14,15 @@ module PusherFake
       def start
         chain_trap_handlers
 
+        web_server = nil
+
         EventMachine.run do
-          start_web_server
+          web_server = start_web_server
+
           start_socket_server
         end
+      ensure
+        web_server&.stop(true)
       end
 
       # Start the WebSocket server.
@@ -34,28 +39,46 @@ module PusherFake
       end
 
       # Start the web server.
+      #
+      # @return [Puma::Server] The running web server.
       def start_web_server
-        options = configuration.web_options.dup
-        host    = options.delete(:host)
-        port    = options.delete(:port)
+        options = configuration.web_options
+        server  = Puma::Server.new(Application, nil, log_writer: Puma::LogWriter.null)
 
-        Thin::Logging.silent = true
-        Thin::Server.new(host, port, Application).tap do |server|
-          options.each do |key, value|
-            server.__send__(:"#{key}=", value)
-          end
+        add_server_listener(server, options)
 
-          server.start!
-        end
+        server.tap(&:run)
       end
 
       private
 
-      # Force +Thin::Server+ and +EventMachine::WebSocket+ to call the chain of
-      # trap handlers to ensure other handles, such as +RSpec+, can interrupt.
+      # Add a listener to the server, using SSL if configured.
+      def add_server_listener(server, options)
+        host = options[:host]
+        port = options[:port]
+
+        if options[:ssl]
+          server.add_ssl_listener(host, port, ssl_context_for(options[:ssl_options]))
+        else
+          server.add_tcp_listener(host, port)
+        end
+      end
+
+      # Create an SSL context for the given options.
+      def ssl_context_for(ssl_options)
+        raise "Puma was not built with SSL support." unless Puma::HAS_SSL
+        raise ArgumentError.new("The :ssl_options web option is required when :ssl is enabled.") unless ssl_options
+
+        Puma::MiniSSL::Context.new.tap do |context|
+          context.key  = ssl_options[:private_key_file]
+          context.cert = ssl_options[:cert_chain_file]
+        end
+      end
+
+      # Force +EventMachine::WebSocket+ to call the chain of trap handlers to
+      # ensure other handlers, such as +RSpec+, can interrupt.
       def chain_trap_handlers
         EventMachine::WebSocket.singleton_class.prepend(ChainTrapHandlers)
-        Thin::Server.prepend(ChainTrapHandlers)
       end
 
       # Convenience method for access the configuration object.

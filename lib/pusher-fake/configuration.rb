@@ -26,7 +26,8 @@ module PusherFake
     # @return [Boolean] Enable verbose logging.
     attr_accessor :verbose
 
-    # Options for the web server. See +Thin::Server+ for options.
+    # Options for the web server. Only +host+, +port+, +ssl+, and +ssl_options+
+    # are used. The +ssl_options+ support +private_key_file+ and +cert_chain_file+.
     #
     # @return [Hash] Options for the web server.
     attr_accessor :web_options
