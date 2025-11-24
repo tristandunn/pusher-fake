@@ -5,6 +5,7 @@
 * Add support for Ruby 4.0. (Tristan Dunn)
 * Drop support for Ruby 3.2. (Tristan Dunn)
 * Remove the mutex_m dependency. (Tristan Dunn)
+* Replace thin with puma. (Tristan Dunn)
 * Replace multi_json with the standard JSON library. (Tristan Dunn)
 * Update development dependencies. (Tristan Dunn)
 

@@ -4,7 +4,8 @@ require "em-http-request"
 require "em-websocket"
 require "json"
 require "openssl"
-require "thin"
+require "puma"
+require "rack"
 
 # A Pusher fake.
 module PusherFake
