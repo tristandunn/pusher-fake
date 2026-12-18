@@ -5,7 +5,7 @@ module PusherFake
   class Webhook
     class << self
       def trigger(name, data = {})
-        payload = MultiJson.dump(
+        payload = JSON.generate(
           events:  [data.merge(name: name)],
           time_ms: Time.now.to_i
         )

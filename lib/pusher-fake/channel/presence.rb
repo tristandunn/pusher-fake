@@ -51,8 +51,8 @@ module PusherFake
       # @param [Connection] connection Connection a subscription succeeded for.
       # @param [Hash] options The options for the channel.
       def subscription_succeeded(connection, options = {})
-        member = members[connection] = MultiJson.load(
-          options[:channel_data], symbolize_keys: true
+        member = members[connection] = JSON.parse(
+          options[:channel_data], symbolize_names: true
         )
 
         emit("pusher_internal:member_added", member)
