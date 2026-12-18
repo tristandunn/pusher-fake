@@ -10,10 +10,10 @@ if ENV["CI"] || ENV["COVERAGE"]
 
   SimpleCov.formatter = SimpleCov::Formatter::Console
   SimpleCov.start do
-    add_filter("lib/pusher-fake/support")
-    add_filter("spec/support")
     enable_coverage :branch
     minimum_coverage line: 100, branch: 100
+    skip("lib/pusher-fake/support")
+    skip("spec/support")
   end
 end
 
