@@ -16,8 +16,8 @@ gem "rubocop-capybara",    "3.1.0"
 gem "rubocop-performance", "1.27.0"
 gem "rubocop-rake",        "0.7.1"
 gem "rubocop-rspec",       "3.11.0"
-gem "selenium-webdriver",  "4.54.0"
-gem "yard",                "0.9.46"
+gem "selenium-webdriver",  "4.55.0"
+gem "yard",                "0.9.47"
 
 group :test do
   gem "simplecov-console", "0.9.5", require: false
