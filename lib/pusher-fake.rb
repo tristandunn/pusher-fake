@@ -2,7 +2,7 @@
 
 require "em-http-request"
 require "em-websocket"
-require "multi_json"
+require "json"
 require "openssl"
 require "thin"
 

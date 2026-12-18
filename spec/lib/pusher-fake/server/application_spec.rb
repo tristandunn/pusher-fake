@@ -14,7 +14,7 @@ shared_examples_for "an API request" do
   before do
     allow(response).to receive(:finish).and_return(response)
 
-    allow(MultiJson).to receive(:dump).and_return(string)
+    allow(JSON).to receive(:generate).and_return(string)
     allow(Rack::Request).to receive(:new).and_return(request)
     allow(Rack::Response).to receive(:new).and_return(response)
   end
@@ -28,7 +28,7 @@ shared_examples_for "an API request" do
   it "dumps the response hash to JSON" do
     subject.call(environment)
 
-    expect(MultiJson).to have_received(:dump).with(hash)
+    expect(JSON).to have_received(:generate).with(hash)
   end
 
   it "creates a Rack response with the response JSON" do
@@ -229,8 +229,8 @@ describe PusherFake::Server::Application, ".events" do
   end
 
   before do
-    allow(MultiJson).to receive(:load).with(event_json).and_return(event)
-    allow(MultiJson).to receive(:load).with(data_json).and_return(data)
+    allow(JSON).to receive(:parse).with(event_json).and_return(event)
+    allow(JSON).to receive(:parse).with(data_json).and_return(data)
     allow(PusherFake::Channel).to receive(:factory)
       .with(channels[0]).and_return(channel_1)
     allow(PusherFake::Channel).to receive(:factory)
@@ -240,22 +240,33 @@ describe PusherFake::Server::Application, ".events" do
   it "parses the request body as JSON" do
     subject.events(request)
 
-    expect(MultiJson).to have_received(:load).with(event_json)
+    expect(JSON).to have_received(:parse).with(event_json)
   end
 
   it "parses the event data as JSON" do
     subject.events(request)
 
-    expect(MultiJson).to have_received(:load).with(data_json)
+    expect(JSON).to have_received(:parse).with(data_json)
   end
 
   it "handles invalid JSON for event data" do
     event["data"] = data = "fake"
 
-    allow(MultiJson).to receive(:load)
-      .with(data).and_raise(MultiJson::LoadError)
+    allow(JSON).to receive(:parse)
+      .with(data).and_raise(JSON::ParserError)
 
     expect { subject.events(request) }.not_to raise_error
+  end
+
+  it "handles missing event data" do
+    event["data"] = nil
+
+    allow(JSON).to receive(:parse).with(nil).and_raise(TypeError)
+
+    subject.events(request)
+
+    expect(channel_1).to have_received(:emit)
+      .with(name, nil, socket_id: socket_id)
   end
 
   it "creates channels by name" do
@@ -302,8 +313,8 @@ describe PusherFake::Server::Application, ".batch_events" do
   end
 
   before do
-    allow(MultiJson).to receive(:load).with(event_json).and_return(batch)
-    allow(MultiJson).to receive(:load).with(data_json).and_return(data)
+    allow(JSON).to receive(:parse).with(event_json).and_return(batch)
+    allow(JSON).to receive(:parse).with(data_json).and_return(data)
     allow(PusherFake::Channel).to receive(:factory)
       .with(channels[0]).and_return(channel_1)
     allow(PusherFake::Channel).to receive(:factory)
@@ -313,20 +324,20 @@ describe PusherFake::Server::Application, ".batch_events" do
   it "parses the request body as JSON" do
     subject.batch_events(request)
 
-    expect(MultiJson).to have_received(:load).with(event_json)
+    expect(JSON).to have_received(:parse).with(event_json)
   end
 
   it "parses the event data as JSON" do
     subject.batch_events(request)
 
-    expect(MultiJson).to have_received(:load).with(data_json)
+    expect(JSON).to have_received(:parse).with(data_json)
   end
 
   it "handles invalid JSON for event data" do
     batch["batch"].first["data"] = data = "fake"
 
-    allow(MultiJson).to receive(:load)
-      .with(data).and_raise(MultiJson::LoadError)
+    allow(JSON).to receive(:parse)
+      .with(data).and_raise(JSON::ParserError)
 
     expect { subject.batch_events(request) }.not_to raise_error
   end

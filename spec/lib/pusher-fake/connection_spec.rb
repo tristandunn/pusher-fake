@@ -9,13 +9,13 @@ shared_examples_for "#process" do
 
   before do
     allow(PusherFake).to receive(:log)
-    allow(MultiJson).to receive(:load).and_return(message)
+    allow(JSON).to receive(:parse).and_return(message)
   end
 
   it "parses the JSON data" do
     subject.process(json)
 
-    expect(MultiJson).to have_received(:load).with(json, symbolize_keys: true)
+    expect(JSON).to have_received(:parse).with(json, symbolize_names: true)
   end
 
   it "logs receiving the event" do
@@ -42,11 +42,11 @@ describe PusherFake::Connection, "#emit" do
   subject { described_class.new(socket) }
 
   let(:data)         { { some: "data", good: true } }
-  let(:json)         { MultiJson.dump(message) }
+  let(:json)         { JSON.generate(message) }
   let(:event)        { "name" }
   let(:channel)      { "channel" }
-  let(:message)      { { event: event, data: MultiJson.dump(data) } }
-  let(:channel_json) { MultiJson.dump(message.merge(channel: channel)) }
+  let(:message)      { { event: event, data: JSON.generate(data) } }
+  let(:channel_json) { JSON.generate(message.merge(channel: channel)) }
 
   let(:socket) do
     instance_double(EventMachine::WebSocket::Connection, send: nil)
@@ -289,7 +289,7 @@ describe PusherFake::Connection,
       subject.process(json)
 
       expect(channel).to have_received(:trigger)
-        .with("client_event", options.merge(data: MultiJson.dump(data))).once
+        .with("client_event", options.merge(data: JSON.generate(data))).once
     end
 
     it "includes user ID in event when on a presence channel" do

@@ -73,12 +73,12 @@ feature "Client subscribing to a channel" do
   protected
 
   def attempt_to_subscribe_to(channel)
-    page.execute_script("Helpers.subscribe(#{MultiJson.dump(channel)})")
+    page.execute_script("Helpers.subscribe(#{JSON.generate(channel)})")
   end
 
   def override_socket_id(value)
     page.execute_script(
-      "Pusher.instance.connection.socket_id = #{MultiJson.dump(value)};"
+      "Pusher.instance.connection.socket_id = #{JSON.generate(value)};"
     )
   end
 end

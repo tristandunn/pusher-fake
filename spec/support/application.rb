@@ -32,7 +32,7 @@ module PusherFake
         response = channel.authenticate(params["socket_id"], channel_data(params))
         headers  = { "Content-Type" => "application/json" }
 
-        [200, headers, [MultiJson.dump(response)]]
+        [200, headers, [JSON.generate(response)]]
       end
 
       def channel_data(params)

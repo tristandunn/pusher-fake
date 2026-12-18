@@ -27,7 +27,7 @@ module PusherFake
         request  = Rack::Request.new(environment)
         response = response_for(request)
 
-        Rack::Response.new(MultiJson.dump(response)).finish
+        Rack::Response.new(JSON.generate(response)).finish
       rescue StandardError => error
         Rack::Response.new(error.message, 400).finish
       end
@@ -37,7 +37,7 @@ module PusherFake
       # @param [Rack::Request] request The HTTP request.
       # @return [Hash] An empty hash.
       def self.batch_events(request)
-        batch = MultiJson.load(request.body.read)["batch"]
+        batch = JSON.parse(request.body.read)["batch"]
         batch.each do |event|
           send_event(event)
         end
@@ -50,7 +50,7 @@ module PusherFake
       # @param [Rack::Request] request The HTTP request.
       # @return [Hash] An empty hash.
       def self.events(request)
-        event = MultiJson.load(request.body.read)
+        event = JSON.parse(request.body.read)
 
         send_event(event)
 
@@ -149,10 +149,8 @@ module PusherFake
       # Emit an event with data to the requested channel(s).
       #
       # @param [Hash] event The raw event JSON.
-      #
-      # rubocop:disable Style/RescueModifier
       def self.send_event(event)
-        data     = MultiJson.load(event["data"]) rescue event["data"]
+        data     = parse_event_data(event["data"])
         channels = Array(event["channels"] || event["channel"])
         channels.each do |channel_name|
           channel = Channel.factory(channel_name)
@@ -160,7 +158,17 @@ module PusherFake
         end
       end
       private_class_method :send_event
-      # rubocop:enable Style/RescueModifier
+
+      # Parse event data as JSON, falling back to the raw value if invalid.
+      #
+      # @param [String] data The raw event data.
+      # @return [Object] The parsed data, or the raw data if not valid JSON.
+      def self.parse_event_data(data)
+        JSON.parse(data)
+      rescue JSON::ParserError, TypeError
+        data
+      end
+      private_class_method :parse_event_data
     end
   end
 end

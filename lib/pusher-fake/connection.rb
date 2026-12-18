@@ -32,12 +32,12 @@ module PusherFake
     # @param [Hash] data The event data.
     # @param [String] channel The channel name.
     def emit(event, data = {}, channel = nil)
-      message = { event: event, data: MultiJson.dump(data) }
+      message = { event: event, data: JSON.generate(data) }
       message[:channel] = channel if channel
 
       PusherFake.log("SEND #{id}: #{message}")
 
-      socket.send(MultiJson.dump(message))
+      socket.send(JSON.generate(message))
     end
 
     # Notify the Pusher client that a connection has been established.
@@ -50,7 +50,7 @@ module PusherFake
     #
     # @param [String] data The event data as JSON.
     def process(data)
-      message = MultiJson.load(data, symbolize_keys: true)
+      message = JSON.parse(data, symbolize_names: true)
       event   = message[:event]
 
       PusherFake.log("RECV #{id}: #{message}")
@@ -92,7 +92,7 @@ module PusherFake
     def trigger(channel, id, event, data)
       Thread.new do
         hook = { event: event, channel: channel.name, socket_id: id }
-        hook[:data] = MultiJson.dump(data) if data
+        hook[:data] = JSON.generate(data) if data
 
         if channel.is_a?(Channel::Presence)
           hook[:user_id] = channel.members[self][:user_id]

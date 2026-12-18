@@ -28,7 +28,7 @@ describe PusherFake::Webhook, ".trigger" do
   end
 
   let(:payload) do
-    MultiJson.dump(events: [data.merge(name: name)], time_ms: Time.now.to_i)
+    JSON.generate(events: [data.merge(name: name)], time_ms: Time.now.to_i)
   end
 
   before do

@@ -2,7 +2,7 @@
 
 module SubscriptionHelpers
   def subscribe_to(channel)
-    page.execute_script("Helpers.subscribe(#{MultiJson.dump(channel)})")
+    page.execute_script("Helpers.subscribe(#{JSON.generate(channel)})")
 
     expect(page).to have_text("Subscribed to #{channel}.")
   end
@@ -14,7 +14,7 @@ module SubscriptionHelpers
   end
 
   def unsubscribe_from(channel)
-    page.execute_script("Helpers.unsubscribe(#{MultiJson.dump(channel)})")
+    page.execute_script("Helpers.unsubscribe(#{JSON.generate(channel)})")
 
     expect(page).to have_text("Unsubscribed from #{channel}.")
   end

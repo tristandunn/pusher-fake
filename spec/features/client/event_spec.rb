@@ -43,7 +43,7 @@ feature "Client triggers a client event" do
 
   def trigger(channel, event)
     page.execute_script(
-      "Helpers.trigger(#{MultiJson.dump(channel)}, #{MultiJson.dump(event)})"
+      "Helpers.trigger(#{JSON.generate(channel)}, #{JSON.generate(event)})"
     )
   end
 end

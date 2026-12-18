@@ -31,12 +31,12 @@ describe PusherFake::Channel::Presence, "#add" do
 
   let(:data) do
     { auth:         authentication,
-      channel_data: MultiJson.dump(channel_data) }
+      channel_data: JSON.generate(channel_data) }
   end
 
   before do
     allow(PusherFake::Webhook).to receive(:trigger)
-    allow(MultiJson).to receive(:load).and_return(channel_data)
+    allow(JSON).to receive(:parse).and_return(channel_data)
     allow(subject).to receive_messages(
       connections:       connections,
       emit:              nil,
@@ -57,8 +57,8 @@ describe PusherFake::Channel::Presence, "#add" do
 
     subject.add(connection, data)
 
-    expect(MultiJson).to have_received(:load)
-      .with(data[:channel_data], symbolize_keys: true)
+    expect(JSON).to have_received(:parse)
+      .with(data[:channel_data], symbolize_names: true)
   end
 
   it "assigns the channel_data to the members hash for current connection" do
