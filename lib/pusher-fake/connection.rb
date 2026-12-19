@@ -6,12 +6,12 @@ module PusherFake
     # Prefix for client events.
     CLIENT_EVENT_PREFIX = "client-"
 
-    # @return [EventMachine::WebSocket::Connection] Socket for the connection.
+    # @return [Server::Socket] Socket for the connection.
     attr_reader :socket
 
     # Create a new {Connection} object.
     #
-    # @param [EventMachine::WebSocket::Connection] socket Connection object.
+    # @param [Server::Socket] socket Connection object.
     def initialize(socket)
       @socket = socket
     end

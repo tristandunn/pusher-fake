@@ -137,7 +137,7 @@ app_id | The Pusher application ID.
 key | The Pusher API key.
 logger | An IO instance for verbose logging.
 secret | The Pusher API token.
-socket_options | Socket server options. See `EventMachine::WebSocket.start` for options.
+socket_options | Socket server options. Only `host`, `port`, `secure`, and `tls_options` are used.
 verbose | Enable verbose logging.
 web_options | Web server options. Only `host`, `port`, `ssl`, and `ssl_options` are used.
 webhooks | Array of webhook URLs.
@@ -157,7 +157,7 @@ end
 
 ### SSL
 
-The WebSocket server is provided all `socket_options`, allowing you to set the `secure` and `tls_options` options to [create a secure server](https://github.com/igrigorik/em-websocket#secure-server).
+The WebSocket server accepts `secure` and `tls_options` in `socket_options` to create a secure server. The `tls_options` hash supports the `private_key_file` and `cert_chain_file` keys.
 
 The web server accepts `ssl` and `ssl_options` in `web_options`, using `Puma::MiniSSL::Context` for SSL configuration. The `ssl_options` hash is required when `ssl` is enabled and supports only the `private_key_file` and `cert_chain_file` keys. All other `web_options` are ignored.
 

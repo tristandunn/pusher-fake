@@ -49,7 +49,7 @@ describe PusherFake::Connection, "#emit" do
   let(:channel_json) { JSON.generate(message.merge(channel: channel)) }
 
   let(:socket) do
-    instance_double(EventMachine::WebSocket::Connection, send: nil)
+    instance_double(PusherFake::Server::Socket, send: nil)
   end
 
   before do

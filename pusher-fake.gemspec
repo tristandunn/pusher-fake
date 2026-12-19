@@ -22,8 +22,7 @@ Gem::Specification.new do |s|
 
   s.required_ruby_version = ">= 3.3"
 
-  s.add_dependency "em-http-request", "~> 1.1"
-  s.add_dependency "em-websocket",    "~> 0.5"
-  s.add_dependency "puma",            ">= 8"
-  s.add_dependency "rack",            ">= 3"
+  s.add_dependency "puma",             ">= 8"
+  s.add_dependency "rack",             ">= 3"
+  s.add_dependency "websocket-driver", ">= 0.9"
 end

@@ -4,7 +4,8 @@ module PusherFake
   # Socket and web server manager.
   module Server
     autoload :Application, "pusher-fake/server/application"
-    autoload :ChainTrapHandlers, "pusher-fake/server/chain_trap_handlers"
+    autoload :Socket, "pusher-fake/server/socket"
+    autoload :SocketServer, "pusher-fake/server/socket_server"
 
     SSL_OPTIONS_ERROR = "The :ssl_options web option must include " \
                         ":private_key_file and :cert_chain_file when :ssl " \
@@ -17,22 +18,16 @@ module PusherFake
       # @see start_socket_server
       # @see start_web_server
       def start
-        chain_trap_handlers
+        web_server = start_web_server
 
-        web_server = nil
-
-        EventMachine.run do
-          web_server = start_web_server
-
-          start_socket_server
-        end
+        start_socket_server
       ensure
         web_server&.stop(true)
       end
 
-      # Start the WebSocket server.
+      # Start the WebSocket server. Blocks until the server stops.
       def start_socket_server
-        EventMachine::WebSocket.start(configuration.socket_options) do |socket|
+        SocketServer.new(configuration.socket_options) do |socket|
           socket.onopen do
             connection = Connection.new(socket)
             connection.establish
@@ -40,7 +35,7 @@ module PusherFake
             socket.onmessage { |data| connection.process(data) }
             socket.onclose   { Channel.remove(connection) }
           end
-        end
+        end.run
       end
 
       # Start the web server.
@@ -93,12 +88,6 @@ module PusherFake
       # @return [Boolean] True if the key and certificate files are provided.
       def valid_ssl_options?(ssl_options)
         ssl_options.to_h.values_at(:private_key_file, :cert_chain_file).all?
-      end
-
-      # Force +EventMachine::WebSocket+ to call the chain of trap handlers to
-      # ensure other handlers, such as +RSpec+, can interrupt.
-      def chain_trap_handlers
-        EventMachine::WebSocket.singleton_class.prepend(ChainTrapHandlers)
       end
 
       # Convenience method for access the configuration object.
