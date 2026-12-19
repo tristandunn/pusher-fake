@@ -5,15 +5,15 @@ module PusherFake
   class Webhook
     class << self
       def trigger(name, data = {})
-        payload = JSON.generate(
-          events:  [data.merge(name: name)],
-          time_ms: Time.now.to_i
-        )
+        payload = JSON.generate(events: [data.merge(name: name)], time_ms: Time.now.to_i)
 
         PusherFake.log("HOOK: #{payload}")
         PusherFake.configuration.webhooks.each do |url|
-          http = EventMachine::HttpRequest.new(url)
-          http.post(body: payload, head: headers_for(payload))
+          Thread.new do
+            Net::HTTP.post(URI(url), payload, headers_for(payload))
+          rescue StandardError => error
+            PusherFake.log("HOOK FAILED: #{error.message}")
+          end
         end
       end
 

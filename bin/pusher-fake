@@ -48,10 +48,13 @@ PusherFake.configure do |configuration|
     end
   end.parse!
 
-  # Optionally enable TLS for the em-websocket server.
+  # Optionally enable TLS for the WebSocket server.
   # configuration.socket_options = {
   #   secure: true,
-  #   tls_options: { }
+  #   tls_options: {
+  #     private_key_file: "/path/to/key.pem",
+  #     cert_chain_file:  "/path/to/cert.pem"
+  #   }
   # }
   #
   # Optionally enable SSL for the web server.

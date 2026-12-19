@@ -18,7 +18,8 @@ module PusherFake
     # @return [String] The Pusher API token. (Defaults to +PUSHER_API_SECRET+.)
     attr_accessor :secret
 
-    # Options for the socket server. See +EventMachine::WebSocket.start+.
+    # Options for the socket server. Only host, port, secure, and tls_options are used.
+    # The tls_options support private_key_file and cert_chain_file.
     #
     # @return [Hash] Options for the socket server.
     attr_accessor :socket_options

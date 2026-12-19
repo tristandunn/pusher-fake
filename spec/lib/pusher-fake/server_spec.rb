@@ -5,79 +5,42 @@ require "spec_helper"
 describe PusherFake::Server, ".start" do
   subject { described_class }
 
+  let(:web_server) { instance_double(Puma::Server, stop: nil) }
+
   before do
-    allow(subject).to receive_messages(start_web_server: nil, start_socket_server: nil)
-    allow(EventMachine).to receive(:run).and_return(nil)
+    allow(subject).to receive_messages(start_web_server:    web_server,
+                                       start_socket_server: nil)
   end
 
-  it "prepends the chain trap handlers module to the WebSocket server" do
-    allow(EventMachine::WebSocket.singleton_class).to receive(:prepend)
-
-    subject.start
-
-    expect(EventMachine::WebSocket.singleton_class).to have_received(:prepend)
-      .with(PusherFake::Server::ChainTrapHandlers)
-  end
-
-  it "runs the event loop" do
-    subject.start
-
-    expect(EventMachine).to have_received(:run).with(no_args)
-  end
-
-  it "starts the socket web server when run yields" do
-    subject.start
-
-    expect(subject).not_to have_received(:start_web_server)
-
-    allow(EventMachine).to receive(:run).and_yield
-
+  it "starts the web server" do
     subject.start
 
     expect(subject).to have_received(:start_web_server).with(no_args)
   end
 
-  it "stops the web server when the event loop finishes" do
-    web_server = instance_double(Puma::Server, stop: nil)
+  it "starts the socket server" do
+    subject.start
 
-    allow(subject).to receive(:start_web_server).and_return(web_server)
-    allow(EventMachine).to receive(:run).and_yield
+    expect(subject).to have_received(:start_socket_server).with(no_args)
+  end
 
+  it "stops the web server when the socket server finishes" do
     subject.start
 
     expect(web_server).to have_received(:stop).with(true)
   end
 
-  it "stops the web server when the event loop raises" do
-    web_server = instance_double(Puma::Server, stop: nil)
-
-    allow(subject).to receive(:start_web_server).and_return(web_server)
-    allow(EventMachine).to receive(:run).and_wrap_original do |_original, &block|
-      block.call
-
-      raise Interrupt
-    end
+  it "stops the web server when the socket server raises" do
+    allow(subject).to receive(:start_socket_server).and_raise(Interrupt)
 
     expect { subject.start }.to raise_error(Interrupt)
     expect(web_server).to have_received(:stop).with(true)
   end
 
   it "does not fail to stop when the web server never started" do
-    allow(EventMachine).to receive(:run).and_raise(Interrupt)
+    allow(subject).to receive(:start_web_server).and_raise(Interrupt)
 
     expect { subject.start }.to raise_error(Interrupt)
-  end
-
-  it "starts the socket server when run yields" do
-    subject.start
-
-    expect(subject).not_to have_received(:start_socket_server)
-
-    allow(EventMachine).to receive(:run).and_yield
-
-    subject.start
-
-    expect(subject).to have_received(:start_socket_server).with(no_args)
   end
 end
 
@@ -97,21 +60,35 @@ describe PusherFake::Server, ".start_socket_server" do
   end
 
   let(:socket) do
-    instance_double(EventMachine::WebSocket::Connection,
+    instance_double(PusherFake::Server::Socket,
                     onopen: nil, onmessage: nil, onclose: nil)
+  end
+
+  let(:socket_server) do
+    instance_double(PusherFake::Server::SocketServer, run: nil)
   end
 
   before do
     allow(PusherFake).to receive(:configuration).and_return(configuration)
     allow(PusherFake::Channel).to receive(:remove)
     allow(PusherFake::Connection).to receive(:new).and_return(connection)
-    allow(EventMachine::WebSocket).to receive(:start).and_yield(socket)
+    allow(PusherFake::Server::SocketServer).to receive(:new) do |&block|
+      block.call(socket)
+
+      socket_server
+    end
   end
 
-  it "creates a WebSocket server" do
+  it "creates a socket server with the socket options" do
     subject.start_socket_server
 
-    expect(EventMachine::WebSocket).to have_received(:start).with(options)
+    expect(PusherFake::Server::SocketServer).to have_received(:new).with(options)
+  end
+
+  it "runs the socket server" do
+    subject.start_socket_server
+
+    expect(socket_server).to have_received(:run).with(no_args)
   end
 
   it "defines an open callback on the socket" do

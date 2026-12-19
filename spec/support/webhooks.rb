@@ -27,8 +27,6 @@ end
 
 RSpec.configure do |config|
   config.before(:suite) do
-    EventMachine::WebSocket.singleton_class.prepend(PusherFake::Server::ChainTrapHandlers)
-
     server = Puma::Server.new(WebhookEndpoint, nil, log_writer: Puma::LogWriter.null)
     server.add_tcp_listener("0.0.0.0", 8082)
     server.run

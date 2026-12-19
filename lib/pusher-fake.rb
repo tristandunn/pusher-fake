@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
-require "em-http-request"
-require "em-websocket"
 require "json"
+require "net/http"
 require "openssl"
 require "puma"
 require "rack"
+require "socket"
+require "websocket/driver"
 
 # A Pusher fake.
 module PusherFake
