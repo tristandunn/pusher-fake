@@ -94,7 +94,7 @@ feature "Receiving event webhooks" do
   protected
 
   def events
-    sleep(1)
+    wait_until_quiet
 
     WebhookHelper.mutex.synchronize do
       WebhookHelper.events
@@ -103,5 +103,17 @@ feature "Receiving event webhooks" do
 
   def include_event(event, options = {})
     include(options.merge("name" => event))
+  end
+
+  def wait_until_quiet
+    loop do
+      count = WebhookHelper.events.size
+
+      sleep(0.1)
+
+      if WebhookHelper.events.size == count
+        return
+      end
+    end
   end
 end
