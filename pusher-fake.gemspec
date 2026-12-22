@@ -20,7 +20,7 @@ Gem::Specification.new do |s|
   s.executables << "pusher-fake"
   s.require_path = "lib"
 
-  s.required_ruby_version = ">= 3.3"
+  s.required_ruby_version = ">= 3.4"
 
   s.add_dependency "puma",             ">= 8"
   s.add_dependency "rack",             ">= 3"
