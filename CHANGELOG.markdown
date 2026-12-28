@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 7.0.0 — December 28th, 2026
 
 * Add support for Ruby 4.0 and 4.1. (Tristan Dunn)
 * Drop support for Ruby 3.2 and 3.3. (Tristan Dunn)

@@ -11,7 +11,7 @@ require "websocket/driver"
 # A Pusher fake.
 module PusherFake
   # The current version string.
-  VERSION = "6.1.0"
+  VERSION = "7.0.0"
 
   autoload :Channel,       "pusher-fake/channel"
   autoload :Configuration, "pusher-fake/configuration"
