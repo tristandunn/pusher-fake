@@ -8,6 +8,7 @@
 * Remove the EventMachine dependencies. (Tristan Dunn)
 * Replace thin with puma. (Tristan Dunn)
 * Replace multi_json with the standard JSON library. (Tristan Dunn)
+* Add the missing runtime dependencies. (Tristan Dunn)
 * Update development dependencies. (Tristan Dunn)
 
 ## 6.1.0 — December 19th, 2025

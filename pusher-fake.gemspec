@@ -22,7 +22,12 @@ Gem::Specification.new do |s|
 
   s.required_ruby_version = ">= 3.4"
 
+  s.add_dependency "json",             ">= 2.9.1"
+  s.add_dependency "net-http",         ">= 0.6.0"
+  s.add_dependency "openssl",          ">= 3.3.0"
+  s.add_dependency "optparse",         ">= 0.6.0"
   s.add_dependency "puma",             ">= 8"
+  s.add_dependency "pusher",           ">= 2"
   s.add_dependency "rack",             ">= 3"
   s.add_dependency "websocket-driver", ">= 0.9"
 end
