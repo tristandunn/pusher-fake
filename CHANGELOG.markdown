@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* Add support for Ruby 4.0. (Tristan Dunn)
+* Add support for Ruby 4.0 and 4.1. (Tristan Dunn)
 * Drop support for Ruby 3.2 and 3.3. (Tristan Dunn)
 * Remove the mutex_m dependency. (Tristan Dunn)
 * Remove the EventMachine dependencies. (Tristan Dunn)
